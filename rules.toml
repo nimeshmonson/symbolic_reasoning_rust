@@ -1,0 +1,90 @@
+# ----------------------
+# Feature extraction layer
+# Converts raw user text into Boolean facts (symbols)
+# ----------------------
+[features]
+# Each [[features.rule]] defines how to detect ONE Boolean fact.
+# You may use any of: any = [keywords], all = [keywords], regex = [patterns]
+# If multiple detectors are present, they are OR'ed together.
+
+[[features.rule]]
+name = "is_bread"
+any = ["bun", "bread", "roll", "brioche", "baguette"]
+
+[[features.rule]]
+name = "is_sausage"
+any = ["sausage", "frank", "frankfurter", "wiener", "hot dog", "hotdog"]
+
+[[features.rule]]
+name = "is_long_meat"
+regex = ["(?i)long(\\s|-)?(meat|tube)"]
+
+[[features.rule]]
+name = "has_condiments"
+any = ["ketchup", "mustard", "relish", "onions", "sauerkraut"]
+
+[[features.rule]]
+name = "is_taco"
+any = ["taco", "tortilla", "salsa", "al pastor"]
+
+[[features.rule]]
+name = "is_veggie_sausage"
+regex = ["(?i)(tofu|vegan|veggie).*sausage"]
+
+[[features.rule]]
+name = "contains_plastic"
+any = ["plastic", "toy", "fake"]
+
+# ----------------------
+# Inference rules layer
+# Each rule assigns a score to a label when its conditions are met.
+# Fields:
+#  - when:     all these facts must be true (AND)
+#  - when_not: all these facts must be false
+#  - then:     the label to score (e.g., "hotdog", "not_hotdog")
+#  - score:    how strongly this rule votes (default 1.0)
+#  - explain:  human explanation used in traces
+#  - priority: integer used as a tiebreaker when scores tie (higher wins)
+
+[[rules]]
+when = ["is_bread", "is_sausage"]
+then = "hotdog"
+score = 2.0
+explain = "Bun + sausage strongly indicates a hotdog"
+priority = 10
+
+[[rules]]
+when = ["is_sausage", "has_condiments"]
+then = "hotdog"
+score = 1.2
+explain = "Sausage with common hotdog condiments"
+priority = 5
+
+[[rules]]
+when = ["is_long_meat", "is_bread"]
+then = "hotdog"
+score = 0.8
+explain = "Long meat in bread suggests a hotdog"
+
+[[rules]]
+when = ["is_taco"]
+then = "not_hotdog"
+score = 1.5
+explain = "Mentions taco cues"
+
+[[rules]]
+when_not = ["is_bread"]
+when = ["is_sausage"]
+then = "not_hotdog"
+score = 0.9
+explain = "Sausage without bread is likely not a hotdog"
+
+[[rules]]
+when = ["contains_plastic"]
+then = "not_hotdog"
+score = 2.5
+explain = "If it's plastic, it's not food"
+
+# You may define a default label if no rule fires strongly.
+[defaults]
+label = "not_hotdog"
