@@ -12,6 +12,10 @@ name = "is_bread"
 any = ["bun", "bread", "roll", "brioche", "baguette"]
 
 [[features.rule]]
+name = "not_bread"
+any = ["blanket", "tortilla", "jacket", "sheet"]
+
+[[features.rule]]
 name = "is_sausage"
 any = ["sausage", "frank", "frankfurter", "wiener", "hot dog", "hotdog"]
 
@@ -34,6 +38,14 @@ regex = ["(?i)(tofu|vegan|veggie).*sausage"]
 [[features.rule]]
 name = "contains_plastic"
 any = ["plastic", "toy", "fake"]
+
+[[features.rule]]
+name = "just_a_dog"
+any = ["dog", "another dog"]
+
+[[features.rule]]
+name = "is_human"
+any = ["human", "teddy", "man", "woman", "child", "kid", "boy", "girl", "adult", "teen", "baby", "infant"]
 
 # ----------------------
 # Inference rules layer
@@ -84,6 +96,24 @@ when = ["contains_plastic"]
 then = "not_hotdog"
 score = 2.5
 explain = "If it's plastic, it's not food"
+
+[[rules]]
+when = ["is_human"]
+then = "not_hotdog"
+score = 3.0
+explain = "Humans are not food! Don't eat humans"
+
+[[rules]]
+when = ["not_bread"]
+then = "not_hotdog"
+score = 2.5
+explain = "Not bread is likely not a hotdog. Hotdog has bread"
+
+[[rules]]
+when = ["just_a_dog"]
+then = "not_hotdog"
+score = 3.5
+explain = "Just a dog is not a hotdog"
 
 # You may define a default label if no rule fires strongly.
 [defaults]
