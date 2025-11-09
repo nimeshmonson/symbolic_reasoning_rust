@@ -28,12 +28,38 @@ struct FeatureRule {
     #[serde(default)]
     any: Vec<String>,
     #[serde(default)]
-    all: Vec<String>,
+    all: All,
     #[serde(default)]
     regex: Vec<String>,
+    #[serde(default)]
+    none_of: NoneOf,
 }
 
+/// `all` can be either:
+/// - Flat: ["runny", "nose"]  (ALL of these must appear)
+/// - Groups: [["runny","nose"], ["sniffly","nose"]] (ANY group where ALL terms appear)
+#[derive(Debug, Deserialize)]
+#[serde(untagged)]
+enum All{
+    Flat(Vec<String>),
+    Groups(Vec<Vec<String>>),
+}
 
+impl Default for All {
+    fn default() -> Self { All::Flat(vec![]) }
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(untagged)]
+enum NoneOf {
+    /// Forbid if ANY of these single tokens/phrases appear
+    Flat(Vec<String>),
+    /// Forbid if ANY group is fully present (ALL terms in a group appear)
+    Groups(Vec<Vec<String>>),
+}
+impl Default for NoneOf {
+    fn default() -> Self { NoneOf::Flat(vec![]) }
+}
 
 #[derive(Debug, Deserialize)]
 struct Rule {
@@ -113,20 +139,45 @@ fn extract_facts(cfg: &FeaturesCfg, text: &str) -> HashSet<String> {
     let hay = text.to_lowercase();
     let mut facts = HashSet::new();
 
-    // Precompile and cache regexes per rule to avoid recompiling per match
     let mut regex_cache: HashMap<String, Vec<Regex>> = HashMap::new();
 
     for fr in &cfg.rule {
+        // First: check `none` and skip early if violated
+        let violates_none = match &fr.none_of {
+            NoneOf::Flat(list) if !list.is_empty() => {
+                list.iter().any(|k| hay.contains(&k.to_lowercase()))
+            }
+            NoneOf::Groups(groups) if !groups.is_empty() => {
+                groups.iter().any(|group|
+                    group.iter().all(|k| hay.contains(&k.to_lowercase()))
+                )
+            }
+            _ => false,
+        };
+        if violates_none {
+            continue; // forbidden ⇒ rule cannot match
+        }
+
         let mut matched = false;
 
         // any: at least one keyword must appear
         if !fr.any.is_empty() {
             matched |= fr.any.iter().any(|k| hay.contains(&k.to_lowercase()));
         }
-        // all: all keywords must appear
-        if !fr.all.is_empty() {
-            matched |= fr.all.iter().all(|k| hay.contains(&k.to_lowercase()));
+
+        // all: either flat ALL-of list, or ANY-of groups where each group is ALL-of
+        match &fr.all {
+            All::Flat(list) if !list.is_empty() => {
+                matched |= list.iter().all(|k| hay.contains(&k.to_lowercase()));
+            }
+            All::Groups(groups) if !groups.is_empty() => {
+                matched |= groups.iter().any(|group|
+                    group.iter().all(|k| hay.contains(&k.to_lowercase()))
+                );
+            }
+            _ => {}
         }
+
         // regex: any pattern match
         if !fr.regex.is_empty() {
             let regs = regex_cache.entry(fr.name.clone()).or_insert_with(|| {

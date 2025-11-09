@@ -8,44 +8,108 @@
 # If multiple detectors are present, they are OR'ed together.
 
 [[features.rule]]
-name = "is_bread"
-any = ["bun", "bread", "roll", "brioche", "baguette"]
+name = "has_fever"
+any = [ "fever", "feverish", "feverishness",]
+all = [["temperature", "high"]]
 
 [[features.rule]]
-name = "not_bread"
-any = ["blanket", "tortilla", "jacket", "sheet"]
+name = "no_fever"
+all = [["temperature", "normal"], ["temperature", "low"]]
 
 [[features.rule]]
-name = "is_sausage"
-any = ["sausage", "frank", "frankfurter", "wiener", "hot dog", "hotdog"]
+name = "has_body_aches"
+all = [["body", "ache"], ["joint", "ache"], ["body", "pain"]]
 
 [[features.rule]]
-name = "is_long_meat"
-regex = ["(?i)long(\\s|-)?(meat|tube)"]
+name = "has_head_aches"
+any = ["migraine", "migraines", "headache", "headaches"]
+all = [["head", "ache"]]
 
 [[features.rule]]
-name = "has_condiments"
-any = ["ketchup", "mustard", "relish", "onions", "sauerkraut"]
+name = "has_dry_cough"
+all = [["dry", "cough"], ["no", "mucus"]]
+none_of = [["wet"], ["yellow", "mucus"]]
 
 [[features.rule]]
-name = "is_taco"
-any = ["taco", "tortilla", "salsa", "al pastor"]
+name = "has_wet_cough"
+all = [["wet", "cough"], ["cough","mucus"]]
+none_of = [["dry"], ["no", "mucus"]]
 
 [[features.rule]]
-name = "is_veggie_sausage"
-regex = ["(?i)(tofu|vegan|veggie).*sausage"]
+name = "has_cold"
+any = ["cold"]
 
 [[features.rule]]
-name = "contains_plastic"
-any = ["plastic", "toy", "fake"]
+name = "has_runny_nose"
+all = [["runny", "nose"], ["sniffly", "nose"]]
 
 [[features.rule]]
-name = "just_a_dog"
-any = ["dog", "another dog"]
+name = "has_sneezing"
+any = ["sneeze", "sneezing"]
 
 [[features.rule]]
-name = "is_human"
-any = ["human", "teddy", "man", "woman", "child", "kid", "boy", "girl", "adult", "teen", "baby", "infant"]
+name = "has_chills"
+any = ["chills", "shivering", "shivery", "shiver"]
+
+[[features.rule]]
+name = "has_congestion"
+any = ["congestion", "congested"]
+all = [["stuffy", "nose"]]
+
+[[features.rule]]
+name = "has_sore_throat"
+any = ["sore throat", "throat pain", "scratchy throat"]
+all = [["throat", "sore"]]
+
+[[features.rule]]
+name = "has_pain_swallowing"
+any = ["pain when swallowing", "difficulty swallowing", "swallowing pain"]
+all = [["pain", "swallow"]]
+
+[[features.rule]]
+name = "has_swollen_tonsils"
+any = ["swollen tonsils", "tonsil swelling", "enlarged tonsils"]
+all = [["swollen", "tonsils"]]
+
+[[features.rule]]
+name = "has_wheezing"
+any = ["wheeze", "wheezing"]
+none_of = [["silent", "breath"]]
+
+[[features.rule]]
+name = "has_shortness_of_breath"
+any = ["shortness of breath", "can't breathe", "difficulty breathing", "hard to breathe"]
+all = [["short", "breath"]]
+
+[[features.rule]]
+name = "has_chest_tightness"
+any = ["chest tightness", "tight chest"]
+all = [["tight", "chest"]]
+
+[[features.rule]]
+name = "has_chest_pain"
+any = ["chest pain", "pain in chest"]
+all = [["pain", "chest"]]
+
+[[features.rule]]
+name = "has_mucus_cough"
+all = [["cough", "mucus"], ["wet", "cough"]]
+none_of = [["dry", "cough"]]
+
+[[features.rule]]
+name = "has_sore_swollen_throat"
+# Helps differentiate strep-like throat inflamed symptoms
+all = [["sore", "throat"], ["swollen", "tonsils"]]
+
+[[features.rule]]
+name = "has_difficulty_breathing"
+any = ["difficulty breathing", "labored breathing", "gasping for air"]
+all = [["hard", "breathe"], ["can't", "breathe"]]
+
+[[features.rule]]
+name = "has_cough_general"
+any = ["cough", "coughing"]
+none_of = [] 
 
 # ----------------------
 # Inference rules layer
@@ -58,63 +122,116 @@ any = ["human", "teddy", "man", "woman", "child", "kid", "boy", "girl", "adult",
 #  - explain:  human explanation used in traces
 #  - priority: integer used as a tiebreaker when scores tie (higher wins)
 
-[[rules]]
-when = ["is_bread", "is_sausage"]
-then = "hotdog"
-score = 2.0
-explain = "Bun + sausage strongly indicates a hotdog"
-priority = 10
 
+# --------------------
+# INFLUENZA (Flu)
+# --------------------
 [[rules]]
-when = ["is_sausage", "has_condiments"]
-then = "hotdog"
-score = 1.2
-explain = "Sausage with common hotdog condiments"
-priority = 5
-
-[[rules]]
-when = ["is_long_meat", "is_bread"]
-then = "hotdog"
-score = 0.8
-explain = "Long meat in bread suggests a hotdog"
-
-[[rules]]
-when = ["is_taco"]
-then = "not_hotdog"
-score = 1.5
-explain = "Mentions taco cues"
-
-[[rules]]
-when_not = ["is_bread"]
-when = ["is_sausage"]
-then = "not_hotdog"
-score = 0.9
-explain = "Sausage without bread is likely not a hotdog"
-
-[[rules]]
-when = ["contains_plastic"]
-then = "not_hotdog"
-score = 2.5
-explain = "If it's plastic, it's not food"
-
-[[rules]]
-when = ["is_human"]
-then = "not_hotdog"
+when = ["has_fever", "has_body_aches", "has_dry_cough"]
+then = "Influenza"
 score = 3.0
-explain = "Humans are not food! Don't eat humans"
+explain = "Fever + body aches + dry cough is classic influenza."
 
 [[rules]]
-when = ["not_bread"]
-then = "not_hotdog"
-score = 2.5
-explain = "Not bread is likely not a hotdog. Hotdog has bread"
+when = ["has_fever", "has_body_aches", "has_wet_cough"]
+then = "Influenza"
+score = 2.8
+explain = "Fever and body aches with cough (even wet) fits flu."
 
 [[rules]]
-when = ["just_a_dog"]
-then = "not_hotdog"
-score = 3.5
-explain = "Just a dog is not a hotdog"
+when = ["has_fever", "has_head_aches", "has_dry_cough"]
+then = "Influenza"
+score = 2.2
+explain = "Fever + headache + dry cough is compatible with flu."
+
+# --------------------
+# COMMON COLD
+# --------------------
+[[rules]]
+when = ["has_runny_nose", "has_sneezing"]
+then = "Common Cold"
+score = 3.0
+explain = "Runny nose and sneezing strongly suggest a cold."
+
+[[rules]]
+when = ["has_runny_nose", "has_dry_cough", "no_fever"]
+then = "Common Cold"
+score = 2.6
+explain = "Upper-respiratory symptoms without fever favor a cold."
+
+[[rules]]
+when = ["has_sneezing", "has_dry_cough"]
+then = "Common Cold"
+score = 2.3
+explain = "Sneezing with a dry cough often reflects a cold."
+
+# --------------------
+# ASTHMA
+# --------------------
+[[rules]]
+when = ["has_dry_cough", "no_fever"]
+then = "Asthma"
+score = 2.4
+explain = "Dry cough without fever leans toward asthma rather than infection."
+
+[[rules]]
+when = ["has_dry_cough", "no_fever", "has_head_aches"]
+then = "Asthma"
+score = 1.6
+explain = "Dry cough and no fever; headache is nonspecific—weak asthma signal."
+
+# --------------------
+# PNEUMONIA
+# --------------------
+[[rules]]
+when = ["has_fever", "has_wet_cough"]
+then = "Pneumonia"
+score = 3.0
+explain = "Fever plus wet (productive) cough points to pneumonia."
+
+[[rules]]
+when = ["has_fever", "has_wet_cough", "has_body_aches"]
+then = "Pneumonia"
+score = 2.7
+explain = "Fever and productive cough with systemic symptoms fits pneumonia."
+
+# --------------------
+# STREP THROAT
+# (conservative because 'sore throat'/'swallowing pain' features are not yet defined)
+# --------------------
+[[rules]]
+when = ["has_fever", "no_fever"]  # impossible pair used as guard? remove if your engine disallows contradictions
+then = "Strep Throat"
+score = 0.0
+explain = "Placeholder guard (no effect). Prefer adding throat-related features."
+
+[[rules]]
+when = ["has_fever", "has_head_aches"]
+then = "Strep Throat"
+score = 1.5
+explain = "Fever with headache can occur in strep; low specificity without throat features."
+
+# --------------------
+# FALLBACK / TIE-BREAKERS (optional)
+# --------------------
+[[rules]]
+when = ["has_cold", "has_runny_nose", "has_sneezing"]
+then = "Common Cold"
+score = 2.0
+explain = "Text explicitly mentions 'cold' and has typical cold symptoms."
+
+[[rules]]
+when = ["has_fever", "has_dry_cough"]
+then = "Influenza"
+score = 2.0
+explain = "Fever and dry cough, absent stronger pneumonia signals, suggests flu."
+
+[[rules]]
+when = ["has_fever", "has_wet_cough", "has_runny_nose"]
+then = "Pneumonia"
+score = 2.1
+explain = "Fever + productive cough outweighs rhinorrhea for pneumonia."
 
 # You may define a default label if no rule fires strongly.
 [defaults]
-label = "not_hotdog"
+label = "need_more_diagnosis"
